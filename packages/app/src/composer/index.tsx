@@ -77,6 +77,7 @@ import {
 } from "@/composer/actions";
 import { useVoiceOptional } from "@/contexts/voice-context";
 import { useToast } from "@/contexts/toast-context";
+import { playSendDing } from "@/utils/send-ding";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Shortcut } from "@/components/ui/shortcut";
 import { useShortcutKeys } from "@/hooks/use-shortcut-keys";
@@ -1596,6 +1597,7 @@ function ComposerContentImpl({
         return;
       }
 
+      void playSendDing();
       if (blurOnSubmit) {
         messageInputRef.current?.blur();
       }
