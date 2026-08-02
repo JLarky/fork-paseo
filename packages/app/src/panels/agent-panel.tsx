@@ -107,6 +107,7 @@ import { applyLegacyDaemonWorkspaceOwnership } from "@/workspace/legacy-daemon-w
 import type { WorkspaceFileOpenRequest } from "@/workspace/file-open";
 import { deriveSidebarStateBucket } from "@/utils/sidebar-agent-state";
 import { buildDraftAgentSetup, type ClientSlashCommand } from "@/client-slash-commands";
+import { SayToMeWidgetHost } from "@/say-to-me/SayToMeWidgetHost";
 
 interface ChatAgentStateShape {
   serverId: string | null;
@@ -1382,7 +1383,17 @@ const ChatAgentReadyContent = memo(function ChatAgentReadyContent({
       ) : null}
     </View>
   );
-  const contentContainer = <View style={styles.contentContainer}>{streamContent}</View>;
+  const handleParkSession = useCallback(() => {
+    navigateToAgent({ serverId, agentId });
+  }, [agentId, serverId]);
+  const contentContainer = (
+    <View style={styles.contentContainer}>
+      <View style={styles.sayToMeWidgetRow}>
+        <SayToMeWidgetHost sessionId={`pa_${agentId}`} onParkSession={handleParkSession} />
+      </View>
+      {streamContent}
+    </View>
+  );
 
   return (
     <RewindComposerRestoreProvider
@@ -1858,6 +1869,12 @@ const styles = StyleSheet.create((theme) => ({
   timelineSyncCalloutText: {
     color: theme.colors.foregroundMuted,
     fontSize: theme.fontSize.base,
+  },
+  sayToMeWidgetRow: {
+    minHeight: 32,
+    alignItems: "flex-end",
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing[2],
   },
   historySyncOverlay: {
     position: "absolute",
