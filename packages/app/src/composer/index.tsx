@@ -78,6 +78,7 @@ import {
 import { useVoiceOptional } from "@/contexts/voice-context";
 import { useToast } from "@/contexts/toast-context";
 import { playSendDing } from "@/utils/send-ding";
+import { useIdleCompletionDing } from "@/utils/use-idle-completion-ding";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Shortcut } from "@/components/ui/shortcut";
 import { useShortcutKeys } from "@/hooks/use-shortcut-keys";
@@ -1493,6 +1494,12 @@ function ComposerContentImpl({
     hasPendingPermission,
   );
   const hasAgent = agentState.status !== null;
+
+  useIdleCompletionDing({
+    threadKey: `${serverId}:${agentId}`,
+    isActive: hasActiveTurn,
+    isCancelling: isCancellingAgent,
+  });
 
   const queueWriter = useMemo<QueueWriter>(
     () => ({
