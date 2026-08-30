@@ -33,7 +33,7 @@ import {
   ProfileDraft,
   TerminalProfileEditModal,
 } from "@/screens/settings/terminal-profile-edit-modal";
-import { getIsElectron } from "@/constants/platform";
+import { getIsElectron, isWeb } from "@/constants/platform";
 import {
   getDesktopDaemonStatus,
   restartDesktopDaemon,
@@ -68,6 +68,7 @@ import { isVersionMismatch } from "@/desktop/updates/desktop-updates";
 import { resolveAppVersion } from "@/utils/app-version";
 import { formatConnectionStatus, getConnectionStatusTone } from "@/utils/daemons";
 import { formatLatency } from "@/utils/latency";
+import { getWebNotificationPermission, sendOsNotification } from "@/utils/os-notifications";
 import { ICON_SIZE } from "@/styles/theme";
 import type { Theme } from "@/styles/theme";
 import { getProviderIcon } from "@/components/provider-icons";
@@ -1774,11 +1775,73 @@ export function HostTerminalsPage({ serverId }: { serverId: string }) {
 
   return (
     <View>
+      {isWeb ? <WebNotificationTestCard serverId={serverId} /> : null}
       <SettingsSection title="Terminal agents">
         <EnableTerminalAgentHooksCard serverId={serverId} />
       </SettingsSection>
       <TerminalProfilesSection serverId={serverId} />
     </View>
+  );
+}
+
+function WebNotificationTestCard({ serverId }: { serverId: string }) {
+  const [permission, setPermission] = useState(getWebNotificationPermission);
+  const [status, setStatus] = useState<string | null>(null);
+
+  const handleCheckPermission = useCallback(() => {
+    setPermission(getWebNotificationPermission());
+    setStatus(null);
+  }, []);
+
+  const handleTest = useCallback(() => {
+    setStatus(null);
+    void sendOsNotification({
+      title: "Paseo test notification",
+      body: "This notification uses the same browser notification path as agent attention.",
+      data: { serverId },
+    })
+      .then((sent) => {
+        setPermission(getWebNotificationPermission());
+        setStatus(sent ? "Notification sent." : "Notification was not sent.");
+        return sent;
+      })
+      .catch((error: unknown) => {
+        setPermission(getWebNotificationPermission());
+        setStatus(error instanceof Error ? error.message : String(error));
+      });
+  }, [serverId]);
+
+  return (
+    <SettingsSection title="Web notifications" testID="web-notifications-test-section">
+      <View style={settingsStyles.card} testID="web-notifications-test-card">
+        <View style={settingsStyles.row}>
+          <View style={settingsStyles.rowContent}>
+            <Text style={settingsStyles.rowTitle}>Test browser notification</Text>
+            <Text style={settingsStyles.rowHint}>
+              Uses the same notification path as agent attention events.
+            </Text>
+            <Text style={settingsStyles.rowHint}>Browser permission: {permission}</Text>
+          </View>
+          <Button
+            variant="outline"
+            size="sm"
+            onPress={handleCheckPermission}
+            testID="web-notifications-check-permission-button"
+          >
+            Check permission
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onPress={handleTest}
+            testID="web-notifications-test-button"
+          >
+            Send test
+          </Button>
+        </View>
+        {status ? <Text style={settingsStyles.rowHint}>{status}</Text> : null}
+      </View>
+    </SettingsSection>
   );
 }
 
