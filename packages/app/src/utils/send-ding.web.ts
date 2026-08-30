@@ -110,10 +110,7 @@ export async function playSendDing({ volumeScale = 1 } = {}): Promise<boolean> {
   oscillator.frequency.setValueAtTime(SEND_DING.startFrequency, startedAt);
   oscillator.frequency.exponentialRampToValueAtTime(SEND_DING.endFrequency, startedAt + 0.1);
   gain.gain.setValueAtTime(0.0001, startedAt);
-  gain.gain.exponentialRampToValueAtTime(
-    SEND_DING.volume * 0.28 * volumeScale,
-    startedAt + 0.01,
-  );
+  gain.gain.exponentialRampToValueAtTime(SEND_DING.volume * 0.28 * volumeScale, startedAt + 0.01);
   gain.gain.exponentialRampToValueAtTime(0.0001, startedAt + SEND_DING.duration);
 
   oscillator.connect(gain);

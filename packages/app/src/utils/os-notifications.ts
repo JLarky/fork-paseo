@@ -2,6 +2,7 @@ import { Asset } from "expo-asset";
 import { getDesktopHost } from "@/desktop/host";
 import { buildNotificationRoute, resolveNotificationTarget } from "./notification-routing";
 import { isNative } from "@/constants/platform";
+import { getServiceWorkerRegistration } from "@/push-notifications/internal/web-subscription";
 
 interface OsNotificationPayload {
   title: string;
@@ -64,6 +65,13 @@ function getWebNotificationConstructor(): {
     }
   ).Notification;
   return NotificationConstructor ?? null;
+}
+
+export function getWebNotificationPermission(): "default" | "granted" | "denied" | "unavailable" {
+  return (
+    (getWebNotificationConstructor()?.permission as "default" | "granted" | "denied" | undefined) ??
+    "unavailable"
+  );
 }
 
 async function ensureNotificationPermission(): Promise<boolean> {
@@ -163,6 +171,29 @@ function attachWebClickHandler(
   });
 }
 
+async function sendServiceWorkerNotification(payload: OsNotificationPayload): Promise<boolean> {
+  const reg = await getServiceWorkerRegistration();
+  if (!reg) {
+    return false;
+  }
+
+  try {
+    const title = payload.title;
+    const options = {
+      body: payload.body || "",
+      icon: getWebNotificationIconUrl(),
+      tag: "paseo",
+      renotify: true,
+      data: payload.data || {},
+    };
+    await reg.showNotification(title, options);
+    return true;
+  } catch (err) {
+    console.warn("[Notifications] Service worker notification failed:", err);
+    return false;
+  }
+}
+
 export async function sendOsNotification(payload: OsNotificationPayload): Promise<boolean> {
   // Mobile/native notifications should be remote push only.
   if (isNative) {
@@ -172,6 +203,21 @@ export async function sendOsNotification(payload: OsNotificationPayload): Promis
   const desktopNotificationSender = getDesktopNotificationSender();
   if (desktopNotificationSender) {
     return await desktopNotificationSender(payload);
+  }
+
+  // Use service worker notification (works on Chrome Android).
+  // Do NOT fall back to page-level Notification API; it fails on Android with
+  // "Illegal constructor. Use ServiceWorkerRegistration.showNotification() instead."
+  const swSent = await sendServiceWorkerNotification(payload);
+  if (swSent) {
+    return true;
+  }
+
+  // Page-level API only as fallback on browser web, not on Android.
+  // This is a graceful degradation for browsers without service workers,
+  // not a substitute for the Android issue.
+  if (isNative) {
+    return false;
   }
 
   const NotificationConstructor = getWebNotificationConstructor();
